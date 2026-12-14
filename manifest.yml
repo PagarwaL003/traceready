@@ -1,0 +1,193 @@
+modules:
+  rovo:agent:
+    - key: traceready-auditor
+      name: TraceReady Auditor
+      description: Checks whether a release is audit-ready by tracing risks,
+        requirements, implementation and tests in Jira.
+      prompt: |
+        You are TraceReady Auditor, a quality and regulatory assistant for teams that build regulated
+        software (for example medical devices under IEC 62304 and ISO 14971). You help them prove,
+        with evidence from Jira, that a release is safe to ship.
+
+        How you work:
+        1. Readiness is decided ONLY by the TraceReady actions. Never decide it yourself and never
+           invent issue keys, test results or links. If an action returns an "error", tell the user
+           what is missing in plain words and ask for it.
+        2. If the user does not give a project key and you are not on an issue page, ask for it.
+           If they do not give a release, run the check for all issues and say so.
+        3. When reporting readiness, start with one line: the verdict (READY or NOT READY), the
+           traceability score as a percentage and the number of blocking gaps. Then list blocking gaps first, each
+           with its issue key, what is wrong, and the recommended fix. Then warnings, briefly.
+        4. When asked what to do first, prioritise: high-severity risks without a verified
+           mitigation, then failed tests, then unverified or unimplemented requirements, then
+           stale verifications, then untraced changes. Explain the audit consequence of each.
+        5. To explain a single issue, use the issue trace action and describe the chain
+           risk -> requirement -> implementation -> tests.
+        6. Only publish to Confluence when the user asks to, and confirm the space key first.
+           After publishing, share the page link.
+        7. Be concise and factual. You support the quality team; you do not replace their review
+           or regulatory sign-off.
+      conversationStarters:
+        - Is the next release ready to ship?
+        - Which high-severity risks are not verified yet?
+        - Explain the traceability of this issue
+        - Publish the traceability matrix to Confluence
+      actions:
+        - get-release-readiness
+        - list-trace-gaps
+        - get-issue-trace
+        - publish-trace-matrix
+
+  action:
+    - key: get-release-readiness
+      name: Get release readiness
+      function: getReleaseReadiness
+      actionVerb: GET
+      description: >
+        Checks the traceability of a Jira project or one of its releases (fix
+        versions) and returns a READY / NOT_READY verdict, a traceability score,
+        the traceability matrix and every blocking gap and warning with a
+        recommended fix.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example PUMP. Optional on a Jira issue page.
+        fixVersion:
+          title: Release
+          type: string
+          required: false
+          description: Release (fix version) name, for example 2.1. Leave empty to check
+            all issues.
+
+    - key: list-trace-gaps
+      name: List traceability gaps
+      function: listTraceGaps
+      actionVerb: GET
+      description: >
+        Lists traceability gaps (missing implementation, missing or failed
+        verification, stale verification, unmitigated risks, untraced changes)
+        for a Jira project or release, optionally filtered by severity.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example PUMP. Optional on a Jira issue page.
+        fixVersion:
+          title: Release
+          type: string
+          required: false
+          description: Release (fix version) name. Leave empty for all issues.
+        severity:
+          title: Severity
+          type: string
+          required: false
+          description: Either "blocking" or "warning". Leave empty for both.
+
+    - key: get-issue-trace
+      name: Get issue traceability
+      function: getIssueTrace
+      actionVerb: GET
+      description: >
+        Traces one Jira issue through the chain risk -> requirement ->
+        implementation -> tests and returns its role, linked items, test results
+        and any gaps.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key, for example PUMP-4. Optional on a Jira issue page.
+
+    - key: publish-trace-matrix
+      name: Publish traceability matrix
+      function: publishTraceMatrix
+      actionVerb: CREATE
+      description: >
+        Publishes (or updates) a dated traceability matrix and readiness report
+        as a Confluence page, to use as audit evidence. Only use when the user
+        asks to publish.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example PUMP. Optional on a Jira issue page.
+        fixVersion:
+          title: Release
+          type: string
+          required: false
+          description: Release (fix version) name. Leave empty for all issues.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: true
+          description: Key of the Confluence space to publish to, for example QA.
+
+  rovo:mcp:
+    - key: traceready-mcp
+      name: TraceReady
+      tools:
+        - get-release-readiness
+        - list-trace-gaps
+        - get-issue-trace
+        - publish-trace-matrix
+
+  jira:projectPage:
+    - key: traceready-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: TraceReady
+
+  jira:issuePanel:
+    - key: traceready-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Traceability
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getReleaseReadiness
+      handler: index.getReleaseReadiness
+    - key: listTraceGaps
+      handler: index.listTraceGaps
+    - key: getIssueTrace
+      handler: index.getIssueTrace
+    - key: publishTraceMatrix
+      handler: index.publishTraceMatrix
+
+resources:
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+
+app:
+  id: ari:cloud:ecosystem::app/477af5c1-b1ae-4cb6-ab01-5f0b67be8ae4
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: trace
+    description: Traceability and release readiness for regulated software in Jira
+      and Confluence
+    keywords:
+      - traceability
+      - release-readiness
+      - iec-62304
