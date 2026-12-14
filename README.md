@@ -30,14 +30,14 @@ You need an Atlassian Cloud site with **Jira and Confluence** where you are a si
      ```powershell
      npm run seed -- --site <your-site>.atlassian.net
      ```
-   - **Option B: by hand** (about 5 minutes, no tools needed). In a new, empty Jira project (any template), create four work items:
+   - **Option B: by hand** (about 5 minutes, no tools needed). In a new, empty Jira project (Jira may call it a *space*; any template works), create four work items:
      - **A** "Pump shall stop within 2 s on occlusion", with the label `requirement`.
      - **B** "Implement occlusion stop", with no label, linked to A.
      - **C** "Hazard: undetected occlusion", with the labels `risk` and `severity-high`, linked to A.
      - **D** "TC-1 Verify occlusion stop", with the label `test-case`, linked to A.
 
      Create and link everything first, then move **D** to **Done** as the very last step. The order matters: a change to A after its test has passed counts as a stale verification (a warning).
-3. **Look.** In Jira, open the project's **Apps** menu → **TraceReady**.
+3. **Look.** In Jira, open the project and select its **TraceReady** tab. The first time, you may find it under the **More** tab menu.
    - **Option A:** pick release **2.1**. You should see **NOT READY, 43%**, with 4 blocking gaps and 2 warnings. Open **PUMP-4** to see the *Traceability* panel.
    - **Option B:** keep **All issues** selected. You should see **READY, 100%**. Now add the label `test-failed` to D and select **Re-check**. The verdict changes to **NOT READY, 0%**: the test failed, and the high-severity hazard's mitigation is no longer verified. Open A to see the *Traceability* panel.
 4. **Ask Rovo.** Open Rovo, choose the **TraceReady Auditor** agent and ask: *"Is release 2.1 of project PUMP ready to ship?"*, *"Explain PUMP-4"* or *"Publish the traceability matrix for PUMP 2.1 to space &lt;KEY&gt;"*. With Option B, use your project key and leave out the release. The agent may be listed twice, once for each product install. Either one works.
@@ -98,7 +98,7 @@ Blocking rules: requirement not implemented, not verified, test failed, tests no
    ```powershell
    npm run seed -- --site <your-site>.atlassian.net
    ```
-   Open **PUMP → Apps → TraceReady** and select release **2.1**.
+   Open the **PUMP** project, select its **TraceReady** tab (under **More** the first time) and select release **2.1**.
    No Rovo on your site? Run `forge site provision` to get a free 90-day demo site with Rovo, then `forge install --demo-site`.
 7. **MCP (bonus).**
    - **Enable the tools.** In Atlassian Administration go to Apps → Sites → *your site* → Connected apps, search for `traceready` and expand it. For **each** installation (Jira and Confluence), open View app details → Tools → *Expose tools to MCP-compatible apps* → **Enable tools**.
