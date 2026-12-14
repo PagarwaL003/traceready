@@ -19,9 +19,28 @@ You need an Atlassian Cloud site with **Jira and Confluence** where you are a si
 1. **Install.** Open the TraceReady installation link from the Devpost submission and select **Get app**. Choose your site, keep both **Jira** and **Confluence** ticked, and select **Install**.
    If one of them shows *Installation failed*, select **Install** again. The second attempt installs only the missing one. This happens occasionally when both install at the same moment.
    A site can hold only one copy of the app. If you see *App already installed on this site*, uninstall the existing TraceReady first.
-2. **Add demo data.** Run step 6 of [Setup](#setup-about-20-minutes) (`npm run seed`). It creates the `PUMP` infusion-pump project, with planted gaps.
-3. **Look.** In Jira, open **PUMP → TraceReady** and pick release **2.1**. You should see **NOT READY, 43%**, with 4 blocking gaps and 2 warnings. Open **PUMP-4** to see the *Traceability* panel.
-4. **Ask Rovo.** Open Rovo, choose the **TraceReady Auditor** agent and ask: *"Is release 2.1 of project PUMP ready to ship?"*, *"Explain PUMP-4"* or *"Publish the traceability matrix for PUMP 2.1 to space &lt;KEY&gt;"*. The agent may be listed twice, once for each product install. Either one works.
+2. **Add test data.** Choose one of the two options.
+   - **Option A: the full demo** (needs Node.js 22+). This creates the `PUMP` infusion-pump project with 15 issues and planted gaps. Creating the project needs Jira admin rights. The script asks for your email and a *classic* API token. You type the token hidden, and it is held only in memory for this run.
+     ```powershell
+     git clone https://github.com/PagarwaL003/traceready
+     ```
+     ```powershell
+     cd traceready
+     ```
+     ```powershell
+     npm run seed -- --site <your-site>.atlassian.net
+     ```
+   - **Option B: by hand** (about 5 minutes, no tools needed). In a new, empty Jira project (any template), create four work items:
+     - **A** "Pump shall stop within 2 s on occlusion", with the label `requirement`.
+     - **B** "Implement occlusion stop", with no label, linked to A.
+     - **C** "Hazard: undetected occlusion", with the labels `risk` and `severity-high`, linked to A.
+     - **D** "TC-1 Verify occlusion stop", with the label `test-case`, linked to A.
+
+     Create and link everything first, then move **D** to **Done** as the very last step. The order matters: a change to A after its test has passed counts as a stale verification (a warning).
+3. **Look.** In Jira, open the project's **Apps** menu → **TraceReady**.
+   - **Option A:** pick release **2.1**. You should see **NOT READY, 43%**, with 4 blocking gaps and 2 warnings. Open **PUMP-4** to see the *Traceability* panel.
+   - **Option B:** keep **All issues** selected. You should see **READY, 100%**. Now add the label `test-failed` to D and select **Re-check**. The verdict changes to **NOT READY, 0%**: the test failed, and the high-severity hazard's mitigation is no longer verified. Open A to see the *Traceability* panel.
+4. **Ask Rovo.** Open Rovo, choose the **TraceReady Auditor** agent and ask: *"Is release 2.1 of project PUMP ready to ship?"*, *"Explain PUMP-4"* or *"Publish the traceability matrix for PUMP 2.1 to space &lt;KEY&gt;"*. With Option B, use your project key and leave out the release. The agent may be listed twice, once for each product install. Either one works.
 5. **Connect an MCP client (bonus).** Follow step 7 of [Setup](#setup-about-20-minutes): enable the tools on both installations, then connect a client.
 
 ## How it decides
