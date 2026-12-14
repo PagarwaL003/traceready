@@ -2,7 +2,7 @@
 
 TraceReady is a Forge app for Jira, Confluence and Rovo. It proves, from your Jira links, that a release is **audit-ready**: every risk is controlled by a requirement, every requirement is implemented and verified, and every test passed after the last change.
 
-Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Best MCP App*. The full plan is in [../PLAN.md](../PLAN.md).
+Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Best MCP App*.
 
 | Surface | What it does |
 |---|---|
@@ -11,6 +11,18 @@ Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Be
 | **Rovo agent** "TraceReady Auditor" | "Is release 2.1 ready?", "What should we fix first?", "Explain PUMP-4" |
 | **Rovo MCP server** "TraceReady" | The same 4 tools for Claude, Cursor, VS Code and other MCP clients |
 | **Confluence page** | Dated, versioned traceability matrix to use as audit evidence |
+
+## Try it (judges and evaluators)
+
+You need an Atlassian Cloud site with **Jira and Confluence** where you are a site admin. Rovo must be active to use the agent.
+
+1. **Install.** Open the TraceReady installation link from the Devpost submission and select **Get app**. Choose your site, keep both **Jira** and **Confluence** ticked, and select **Install**.
+   If one of them shows *Installation failed*, select **Install** again. The second attempt installs only the missing one. This happens occasionally when both install at the same moment.
+   A site can hold only one copy of the app. If you see *App already installed on this site*, uninstall the existing TraceReady first.
+2. **Add demo data.** Run step 6 of [Setup](#setup-about-20-minutes) (`npm run seed`). It creates the `PUMP` infusion-pump project, with planted gaps.
+3. **Look.** In Jira, open **PUMP → TraceReady** and pick release **2.1**. You should see **NOT READY, 43%**, with 4 blocking gaps and 2 warnings. Open **PUMP-4** to see the *Traceability* panel.
+4. **Ask Rovo.** Open Rovo, choose the **TraceReady Auditor** agent and ask: *"Is release 2.1 of project PUMP ready to ship?"*, *"Explain PUMP-4"* or *"Publish the traceability matrix for PUMP 2.1 to space &lt;KEY&gt;"*. The agent may be listed twice, once for each product install. Either one works.
+5. **Connect an MCP client (bonus).** Follow step 7 of [Setup](#setup-about-20-minutes): enable the tools on both installations, then connect a client.
 
 ## How it decides
 
@@ -58,6 +70,11 @@ Blocking rules: requirement not implemented, not verified, test failed, tests no
    ```powershell
    forge install --product confluence
    ```
+   These commands use the *development* environment, so the app shows "(DEVELOPMENT)" in its title. To ship, deploy to production and share it from the developer console (Distribution → Sharing). That gives you an installation link:
+   ```powershell
+   forge deploy -e production
+   ```
+   A site holds one environment of the app at a time. Uninstall the development copy before installing production on the same site.
 6. **Demo data.** Run the seed. It creates the `PUMP` project if it doesn't exist (company-managed Scrum, so you need Jira admin rights), then asks for your email and a *classic* API token. You type the token hidden.
    ```powershell
    npm run seed -- --site <your-site>.atlassian.net
@@ -67,7 +84,7 @@ Blocking rules: requirement not implemented, not verified, test failed, tests no
 7. **MCP (bonus).**
    - **Enable the tools.** In Atlassian Administration go to Apps → Sites → *your site* → Connected apps, search for `traceready` and expand it. For **each** installation (Jira and Confluence), open View app details → Tools → *Expose tools to MCP-compatible apps* → **Enable tools**.
    - **Connect a client.** Point any MCP client at `https://mcp.atlassian.com/forge/<appId>` (streamable HTTP, OAuth 2.1). `<appId>` is the UUID at the end of `app.id` in `manifest.yml`. For Claude Code, run `claude mcp add --transport http traceready https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in.
-   - **Tool names.** Outside production, tool names carry the environment, e.g. `get-release-readiness_development`.
+   - **Tool names.** In production the tools are `get-release-readiness`, `list-trace-gaps`, `get-issue-trace` and `publish-trace-matrix`. Other environments add a suffix, e.g. `get-release-readiness_development`.
    - **End-to-end check without installing a client.** It registers a throwaway OAuth client, prints a consent link, then calls every tool:
      ```powershell
      npm run mcp:smoke -- --publish <SPACE KEY>
@@ -102,4 +119,8 @@ test/engine.test.js        unit tests
 
 ## Privacy and security
 
-All Atlassian calls use `asUser()`, so people only see what their Jira and Confluence permissions allow. No data leaves Atlassian and no external LLM is called. Project, issue and space keys are validated before they reach JQL or REST paths.
+All Atlassian calls use `asUser()`, so people only see what their Jira and Confluence permissions allow. The app stores nothing, declares no external egress and calls no external LLM. Project, issue and space keys are validated before they reach JQL or REST paths. If you connect an MCP client, that client receives the tool results you ask for. See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
+
+## License
+
+[MIT](LICENSE)
