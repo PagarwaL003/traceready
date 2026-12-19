@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   analyze, traceIssue, classify, testResult, normalizeIssue, compareKeys, RULES,
 } from '../src/trace/engine.js';
-import { renderMatrixStorage, formatTimestamp } from '../src/trace/report.js';
+import { renderMatrixStorage, formatTimestamp, STANDARD_REFERENCES } from '../src/trace/report.js';
 import { demoIssues, DEMO_RELEASE } from '../scripts/demo-data.js';
 
 const byRule = (gaps, rule) => gaps.filter((g) => g.rule === rule).map((g) => g.issueKey);
@@ -154,6 +154,16 @@ test('Confluence report escapes HTML and links issues', () => {
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(html.includes('https://example.atlassian.net/browse/PUMP-1'));
   assert.ok(html.includes('NOT READY'));
+});
+
+test('Confluence report ends with the rule-to-clause reference table', () => {
+  const r = analyze(demoIssues(), { fixVersion: DEMO_RELEASE });
+  const html = renderMatrixStorage(r, { projectKey: 'PUMP', generatedAt: '2026-12-13T00:00:00Z' });
+  const about = html.indexOf('<h2>About this report</h2>');
+  assert.ok(about > html.indexOf('<h2>Risk control traceability</h2>'));
+  assert.ok(html.includes('IEC 62304 §7.3.3 Document traceability'));
+  assert.ok(html.includes('ISO 14971:2019 §7.2'));
+  assert.equal((html.slice(about).match(/<tr>/g) || []).length, STANDARD_REFERENCES.length + 1);
 });
 
 test('report timestamp is human-readable UTC, with a safe fallback', () => {

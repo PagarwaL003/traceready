@@ -38,6 +38,18 @@ export function formatTimestamp(value) {
     + `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
 }
 
+/**
+ * What each rule checks and where an auditor finds the expectation. Shown at the end of the
+ * report so a reader can follow every finding back to a clause. A pointer, not a compliance claim.
+ */
+export const STANDARD_REFERENCES = [
+  ['Risk unmitigated, risk mitigation unverified', 'Every risk control is implemented and verified', 'ISO 14971:2019 §7.2; IEC 62304 §7.3.1'],
+  ['Requirement not implemented or not verified, test failed or not run', 'Every requirement is implemented and covered by a passing test', 'IEC 62304 §5.1.1 c), §5.7'],
+  ['Stale verification', 'A requirement changed after its last passing test is tested again', 'IEC 62304 §5.7.3 Retest after changes'],
+  ['Untraced change', 'Every change traces to a requirement', 'IEC 62304 §8.2.4 Provide means for traceability of change'],
+  ['This page', 'Traceability from hazard to verification is documented', 'IEC 62304 §7.3.3 Document traceability'],
+];
+
 export function pageTitle({ projectKey, fixVersion }) {
   return `Traceability matrix – ${projectKey}${fixVersion ? ` ${fixVersion}` : ''}`;
 }
@@ -99,6 +111,16 @@ export function renderMatrixStorage(analysis, { projectKey, baseUrl, generatedAt
       + `<td>${list(r.mitigations, baseUrl)}</td>`
       + `<td>${status(r.verdict, VERDICT_COLOUR[r.verdict])}</td>`
       + '</tr>');
+  }
+  out.push('</tbody></table>');
+
+  out.push('<h2>About this report</h2>');
+  out.push('<p>TraceReady applies the rules below to the Jira issue links. The clause references show '
+    + 'where each expectation appears in the standards. They are not a compliance claim, and this page '
+    + 'does not replace your quality team\'s review and sign-off.</p>');
+  out.push('<table><tbody><tr><th>Rule</th><th>What it checks</th><th>Related clause</th></tr>');
+  for (const [rule, checks, clause] of STANDARD_REFERENCES) {
+    out.push(`<tr><td>${esc(rule)}</td><td>${esc(checks)}</td><td>${esc(clause)}</td></tr>`);
   }
   out.push('</tbody></table>');
 

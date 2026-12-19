@@ -2,7 +2,7 @@
 
 TraceReady is a Forge app for Jira, Confluence and Rovo. It proves, from your Jira links, that a release is **audit-ready**: every risk is controlled by a requirement, every requirement is implemented and verified, and every test passed after the last change.
 
-Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Best MCP App*.
+Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Best app with Atlassian MCP*.
 
 | Surface | What it does |
 |---|---|
@@ -10,6 +10,7 @@ Built for **Codegeist 2026**, track *Apps for Specialized Industries*, bonus *Be
 | **Jira issue panel** "Traceability" | Shows the risk → requirement → implementation → test chain for the open issue |
 | **Rovo agent** "TraceReady Auditor" | "Is release 2.1 ready?", "What should we fix first?", "Explain PUMP-4" |
 | **Rovo MCP server** "TraceReady" | The same 4 tools for Claude, Cursor, VS Code and other MCP clients |
+| **Agent skill** [traceready-release-audit](skills/traceready-release-audit/SKILL.md) | Teaches any MCP agent the audit workflow: check, prioritise, explain, publish only on request |
 | **Confluence page** | Dated, versioned traceability matrix to use as audit evidence |
 
 ## Try it (judges and evaluators)
@@ -58,6 +59,18 @@ Any issue link connects two items. A test passes when it is in a *Done* status a
 
 Blocking rules: requirement not implemented, not verified, test failed, tests not run, and (for high-severity risks) risk unmitigated or mitigation unverified. Warnings: stale verification (requirement edited after its last passing test), untraced change, and normal-severity risk gaps.
 
+### Where the rules come from
+
+Each rule checks something an auditor asks for. The clause references help you find the requirement in the standard; they are not a compliance claim, and TraceReady does not replace your quality system or regulatory sign-off.
+
+| TraceReady rule | What an auditor asks | Related clause |
+|---|---|---|
+| `RISK_UNMITIGATED`, `RISK_MITIGATION_UNVERIFIED` | Is every risk control implemented and verified? | ISO 14971:2019 §7.2; IEC 62304 §7.3.1 |
+| `REQ_NOT_IMPLEMENTED`, `REQ_NOT_VERIFIED`, `TEST_NOT_RUN`, `TEST_FAILED` | Is every requirement implemented and covered by a passing test? | IEC 62304 §5.1.1 c), §5.7 |
+| `STALE_VERIFICATION` | Was it tested again after it changed? | IEC 62304 §5.7.3 *Retest after changes* |
+| `UNTRACED_CHANGE` | Can every change be traced to a requirement? | IEC 62304 §8.2.4 *Provide means for traceability of change* |
+| Confluence traceability matrix | Show me the traceability, hazard to verification | IEC 62304 §7.3.3 *Document traceability* |
+
 ## Setup (about 20 minutes)
 
 1. **Node.js 22.23.4+ or 24.22.1+** (Forge CLI 16 refuses older versions):
@@ -102,7 +115,12 @@ Blocking rules: requirement not implemented, not verified, test failed, tests no
    No Rovo on your site? Run `forge site provision` to get a free 90-day demo site with Rovo, then `forge install --demo-site`.
 7. **MCP (bonus).**
    - **Enable the tools.** In Atlassian Administration go to Apps → Sites → *your site* → Connected apps, search for `traceready` and expand it. For **each** installation (Jira and Confluence), open View app details → Tools → *Expose tools to MCP-compatible apps* → **Enable tools**.
-   - **Connect a client.** Point any MCP client at `https://mcp.atlassian.com/forge/<appId>` (streamable HTTP, OAuth 2.1). `<appId>` is the UUID at the end of `app.id` in `manifest.yml`. For Claude Code, run `claude mcp add --transport http traceready https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in.
+   - **Connect a client.** Point any MCP client at `https://mcp.atlassian.com/forge/<appId>` (streamable HTTP, OAuth 2.1). `<appId>` is the UUID at the end of `app.id` in `manifest.yml`. The first call opens Atlassian's consent page, where you choose your site.
+     - **Claude Code:** `claude mcp add --transport http traceready https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in.
+     - **Claude desktop or claude.ai:** Settings → Connectors → *Add custom connector*, and paste the URL.
+     - **VS Code:** add to `.vscode/mcp.json`: `{ "servers": { "traceready": { "type": "http", "url": "https://mcp.atlassian.com/forge/<appId>" } } }`
+     - **Cursor:** add to `~/.cursor/mcp.json`: `{ "mcpServers": { "traceready": { "url": "https://mcp.atlassian.com/forge/<appId>" } } }`
+   - **Add the agent skill (optional).** [skills/traceready-release-audit](skills/traceready-release-audit/SKILL.md) tells the agent how to use the tools: report the verdict exactly as returned, fix the riskiest gaps first, re-check after each fix, and publish only when asked. For Claude Code, copy the folder to `~/.claude/skills/`. Other clients that read Agent Skills load the same `SKILL.md`.
    - **Tool names.** In production the tools are `get-release-readiness`, `list-trace-gaps`, `get-issue-trace` and `publish-trace-matrix`. Other environments add a suffix, e.g. `get-release-readiness_development`.
    - **End-to-end check without installing a client.** It registers a throwaway OAuth client, prints a consent link, then calls every tool:
      ```powershell
@@ -133,6 +151,8 @@ src/trace/report.js        Confluence storage-format report
 src/frontend/*.jsx         UI Kit project page + issue panel
 scripts/demo-data.js       synthetic infusion-pump dataset
 scripts/seed-demo.js       pushes the dataset into Jira
+scripts/mcp-smoke.js       end-to-end MCP check (OAuth + every tool)
+skills/                    agent skill for MCP clients
 test/engine.test.js        unit tests
 ```
 
